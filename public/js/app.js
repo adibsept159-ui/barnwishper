@@ -55,7 +55,7 @@ async function loadTracking() {
 }
 
 function route() {
-  const v = location.hash === '#tracking' ? 'tracking' : 'dashboard';
+  const h = location.hash.slice(1), v = ['tracking', 'alerts', 'devices'].includes(h) ? h : 'dashboard';
   document.querySelectorAll('.view').forEach(e => e.classList.toggle('show', e.id === v));
   document.querySelectorAll('.nav a[data-v]').forEach(a => a.classList.toggle('active', a.dataset.v === v));
 }
@@ -65,5 +65,36 @@ const tick = () => $('#clock').textContent = new Date().toLocaleString('id-ID', 
 
 window.addEventListener('hashchange', route);
 route(); tick(); setInterval(tick, 30000);
-const refresh = () => Promise.all([loadDashboard(), loadTracking()]);
+const refresh = () => Promise.all([loadDashboard(), loadTracking(), loadAlerts(), loadDevices()]);
 refresh(); setInterval(refresh, 30000);
+
+async function loadAlerts() {
+  const [lat, hist] = await Promise.all([api('/api/latest'), api('/api/alerts')]);
+  const act = lat.filter(b => b.thi >= 72);
+  $('#a-act').textContent = act.length;
+  $('#a-bad').textContent = lat.filter(b => b.thi >= 80).length;
+  $('#a-24').textContent = hist.length >= 20 ? '20+' : hist.length;
+  $('#a-list').innerHTML = act.length ? act.map(b => { const [t, c] = status(b.thi);
+    return `<div class="alert ${c}"><div><b>THI melewati batas nyaman · ${b.name}</b><br><small>THI ${f(b.thi)} · ambang 72 · ${f(b.temperature)}°C</small><br>Tindakan: ${b.thi >= 80 ? 'prioritaskan pendinginan dan periksa sapi.' : 'aktifkan kipas dan periksa air minum.'}</div><span class="pill ${c}">${t}</span></div>`; }).join('')
+    : '<p class="sub">Tidak ada peringatan aktif. Semua kandang nyaman.</p>';
+  $('#a-hist').innerHTML = hist.map(h => { const [t, c] = status(h.thi);
+    const w = new Date(h.ts).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false });
+    return `<tr><td>${w}</td><td>${h.name}</td><td class="${c}"><b>${f(h.thi)}</b></td><td><span class="pill ${c}">${t}</span></td></tr>`; }).join('');
+}
+
+async function loadDevices() {
+  const fans = await api('/api/fans');
+  $('#d-total').textContent = fans.length;
+  $('#d-on').textContent = fans.filter(x => x.is_on).length;
+  $('#d-off').textContent = fans.filter(x => !x.is_on).length;
+  $('#d-auto').textContent = `${fans.filter(x => x.mode === 'otomatis').length} / ${fans.length}`;
+  $('#d-body').innerHTML = fans.map(x => { const auto = x.mode === 'otomatis';
+    return `<tr><td><b>${x.id}</b></td><td>${x.barn}</td><td>${f(x.thi)}</td><td><span class="pill ${x.is_on ? 'ok' : 'off'}">${x.is_on ? 'ON' : 'OFF'}</span></td><td>${auto ? 'Otomatis' : 'Manual'}</td>
+    <td><button class="btn" onclick="setFan('${x.id}',{mode:'${auto ? 'manual' : 'otomatis'}',is_on:${x.is_on}})">${auto ? 'Ke Manual' : 'Ke Otomatis'}</button>
+    <button class="btn" ${auto ? 'disabled' : ''} onclick="setFan('${x.id}',{is_on:${!x.is_on}})">${x.is_on ? 'Matikan' : 'Nyalakan'}</button></td></tr>`; }).join('');
+}
+
+async function setFan(id, body) {
+  await fetch('/api/fans/' + id, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  loadDevices();
+}

@@ -13,8 +13,8 @@
   <nav>
     <a href="#dashboard" data-v="dashboard">Dashboard</a>
     <a href="#tracking" data-v="tracking">Tracking THI</a>
-    <a class="soon" title="Segera hadir">Peringatan</a>
-    <a class="soon" title="Segera hadir">Status Alat</a>
+    <a href="#alerts" data-v="alerts">Peringatan</a>
+    <a href="#devices" data-v="devices">Status Alat</a>
     <a class="soon" title="Segera hadir">Vision AI</a>
     <a class="soon" title="Segera hadir">Pengaturan</a>
   </nav>
@@ -59,6 +59,34 @@
         <p><b class="warn">72–&lt;80 · Waspada</b><br>Aktifkan kipas dan pantau perilaku sapi.</p>
         <p><b class="bad">≥ 80 · Bahaya</b><br>Prioritaskan pendinginan dan pemeriksaan.</p></div>
     </div>
+  </section>
+
+  <section id="alerts" class="view">
+    <h1>Pusat peringatan</h1>
+    <p class="sub">Tinjau indikasi risiko dan prioritaskan tindakan untuk melindungi ternak.</p>
+    <div class="grid4">
+      <div class="card"><small>Peringatan aktif</small><b id="a-act">-</b><span>Perlu tindak lanjut</span></div>
+      <div class="card"><small>Level bahaya (THI ≥ 80)</small><b id="a-bad">-</b><span>Kandang saat ini</span></div>
+      <div class="card"><small>Kejadian 24 jam</small><b id="a-24">-</b><span>Pembacaan THI ≥ 72</span></div>
+      <div class="card"><small>Ambang THI</small><b>72</b><span>Waspada 72 · Bahaya 80</span></div>
+    </div>
+    <div class="card"><h3>Peringatan aktif</h3><div id="a-list"></div></div>
+    <div class="card"><h3>Riwayat peringatan</h3>
+      <table><thead><tr><th>Waktu</th><th>Kandang</th><th>THI</th><th>Level</th></tr></thead><tbody id="a-hist"></tbody></table></div>
+  </section>
+
+  <section id="devices" class="view">
+    <h1>Status alat</h1>
+    <p class="sub">Pantau kipas, atur mode kontrol, dan lihat status ON/OFF. Mode otomatis menyalakan kipas saat THI kandang ≥ 72.</p>
+    <div class="grid4">
+      <div class="card"><small>Total kipas</small><b id="d-total">-</b></div>
+      <div class="card"><small>Kipas menyala</small><b id="d-on">-</b></div>
+      <div class="card"><small>Kipas mati</small><b id="d-off">-</b></div>
+      <div class="card"><small>Mode otomatis</small><b id="d-auto">-</b></div>
+    </div>
+    <div class="card"><h3>Daftar kipas</h3>
+      <table><thead><tr><th>Alat</th><th>Lokasi</th><th>THI kandang</th><th>Status</th><th>Mode</th><th>Kontrol</th></tr></thead><tbody id="d-body"></tbody></table>
+      <p class="sub">Simulasi: kontrol belum terhubung ke relay fisik.</p></div>
   </section>
 </main>
 <footer>DATA SIMULASI · Zona waktu: WIB (UTC+7)</footer>

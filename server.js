@@ -51,6 +51,32 @@ app.post('/api/readings', wrap(async (req, res) => {
   res.status(201).json({ thi });
 }));
 
+// Riwayat peringatan: pembacaan THI >= 72 dalam 24 jam terakhir
+app.get('/api/alerts', wrap(async (req, res) => {
+  const { rows } = await pool.query(`SELECT b.name, t.ts, t.thi FROM thi_readings t JOIN barns b ON b.id = t.barn_id
+    WHERE t.thi >= 72 AND t.ts >= $1 ORDER BY t.ts DESC LIMIT 20`, [Date.now() - 86400000]);
+  res.json(rows);
+}));
+
+// Daftar kipas. Mode otomatis: ON jika THI kandang >= 72
+app.get('/api/fans', wrap(async (req, res) => {
+  const { rows } = await pool.query(`SELECT f.id, f.mode, b.name AS barn, l.thi,
+    (CASE WHEN f.mode = 'otomatis' THEN l.thi >= 72 ELSE f.is_on END) AS is_on
+    FROM fans f JOIN barns b ON b.id = f.barn_id
+    JOIN LATERAL (SELECT thi FROM thi_readings WHERE barn_id = f.barn_id ORDER BY ts DESC LIMIT 1) l ON true
+    ORDER BY f.id`);
+  res.json(rows);
+}));
+
+// Ubah mode / status kipas: { mode?, is_on? }
+app.post('/api/fans/:id', wrap(async (req, res) => {
+  const { mode, is_on } = req.body;
+  if (mode && !['otomatis', 'manual'].includes(mode)) return res.status(400).json({ error: 'mode tidak valid' });
+  await pool.query('UPDATE fans SET mode = COALESCE($1, mode), is_on = COALESCE($2, is_on) WHERE id = $3',
+    [mode ?? null, is_on ?? null, req.params.id]);
+  res.json({ ok: true });
+}));
+
 initDB().then(() => {
   const PORT = process.env.PORT || 3000;
   app.listen(PORT, () => console.log(`BarnWishper jalan di http://localhost:${PORT}`));
