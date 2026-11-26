@@ -1,0 +1,57 @@
+require('dotenv').config();
+const express = require('express');
+const { Pool, types } = require('pg');
+const fs = require('fs');
+const path = require('path');
+
+types.setTypeParser(20, Number); // BIGINT -> number JavaScript
+const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+const sql = f => fs.readFileSync(path.join(__dirname, 'database', f), 'utf8');
+
+// Rumus THI = (1.8T + 32) - (0.55 - 0.0055 RH) * (1.8T - 26)
+const calcTHI = (t, rh) => +((1.8 * t + 32) - (0.55 - 0.0055 * rh) * (1.8 * t - 26)).toFixed(1);
+
+async function initDB() {
+  await pool.query(sql('schema.sql'));
+  const { rows } = await pool.query('SELECT 1 FROM thi_readings LIMIT 1');
+  if (!rows.length) { await pool.query(sql('seed.sql')); console.log('Data simulasi dibuat.'); }
+}
+
+const app = express();
+const wrap = fn => (req, res) => fn(req, res).catch(e => { console.error(e); res.status(500).json({ error: 'Kesalahan server' }); });
+app.use(express.json());
+app.use(express.static(path.join(__dirname, 'public')));
+
+// Pembacaan terbaru tiap kandang
+app.get('/api/latest', wrap(async (req, res) => {
+  const { rows } = await pool.query(`SELECT DISTINCT ON (b.id) b.id, b.name, t.ts, t.temperature, t.humidity, t.thi
+    FROM barns b JOIN thi_readings t ON t.barn_id = b.id ORDER BY b.id, t.ts DESC`);
+  res.json(rows);
+}));
+
+// Tren THI: ?range=today | 7 | 30
+app.get('/api/thi', wrap(async (req, res) => {
+  const days = { '7': 7, '30': 30 }[req.query.range];
+  const d = new Date(); d.setHours(0, 0, 0, 0);
+  const since = days ? Date.now() - days * 86400000 : d.getTime();
+  const bucket = days ? 86400000 : 3600000;
+  const { rows } = await pool.query(`SELECT barn_id, (ts / ${bucket}) * ${bucket} AS t, ROUND(AVG(thi)::numeric, 1)::float8 AS thi
+    FROM thi_readings WHERE ts >= $1 GROUP BY barn_id, t ORDER BY t`, [since]);
+  res.json(rows);
+}));
+
+// Simpan pembacaan baru dari sensor: { barn_id, temperature, humidity }
+app.post('/api/readings', wrap(async (req, res) => {
+  const { barn_id, temperature, humidity } = req.body;
+  if ([barn_id, temperature, humidity].some(v => typeof v !== 'number'))
+    return res.status(400).json({ error: 'barn_id, temperature, humidity wajib angka' });
+  const thi = calcTHI(temperature, humidity);
+  await pool.query('INSERT INTO thi_readings (barn_id, ts, temperature, humidity, thi) VALUES ($1,$2,$3,$4,$5)',
+    [barn_id, Date.now(), temperature, humidity, thi]);
+  res.status(201).json({ thi });
+}));
+
+initDB().then(() => {
+  const PORT = process.env.PORT || 3000;
+  app.listen(PORT, () => console.log(`BarnWishper jalan di http://localhost:${PORT}`));
+}).catch(e => { console.error('Gagal terhubung ke PostgreSQL:', e.message); process.exit(1); });
