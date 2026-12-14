@@ -2,10 +2,14 @@ require('dotenv').config();
 const express = require('express');
 const { Pool, types } = require('pg');
 const fs = require('fs');
+const crypto = require('crypto');
 const path = require('path');
 
 types.setTypeParser(20, Number); // BIGINT -> number JavaScript
-const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+  ssl: process.env.DATABASE_SSL === 'true' ? { rejectUnauthorized: false } : false, // true jika pakai External URL
+});
 const sql = f => fs.readFileSync(path.join(__dirname, 'database', f), 'utf8');
 
 // Rumus THI = (1.8T + 32) - (0.55 - 0.0055 RH) * (1.8T - 26)
@@ -19,6 +23,15 @@ async function initDB() {
 
 const app = express();
 const wrap = fn => (req, res) => fn(req, res).catch(e => { console.error(e); res.status(500).json({ error: 'Kesalahan server' }); });
+// Proteksi sederhana (HTTP Basic Auth). Aktif jika ADMIN_PASSWORD diisi di environment.
+const sha = v => crypto.createHash('sha256').update(v).digest();
+const same = (a, b) => crypto.timingSafeEqual(sha(a), sha(b));
+app.use((req, res, next) => {
+  if (!process.env.ADMIN_PASSWORD) return next();
+  const [u, ...p] = Buffer.from((req.headers.authorization || '').slice(6), 'base64').toString().split(':');
+  if (same(u, process.env.ADMIN_USER || 'admin') && same(p.join(':'), process.env.ADMIN_PASSWORD)) return next();
+  res.set('WWW-Authenticate', 'Basic realm="BarnWishper"').status(401).send('Login diperlukan');
+});
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
@@ -43,8 +56,12 @@ app.get('/api/thi', wrap(async (req, res) => {
 // Simpan pembacaan baru dari sensor: { barn_id, temperature, humidity }
 app.post('/api/readings', wrap(async (req, res) => {
   const { barn_id, temperature, humidity } = req.body;
-  if ([barn_id, temperature, humidity].some(v => typeof v !== 'number'))
+  if (![barn_id, temperature, humidity].every(Number.isFinite))
     return res.status(400).json({ error: 'barn_id, temperature, humidity wajib angka' });
+  if (temperature < 0 || temperature > 60 || humidity < 0 || humidity > 100)
+    return res.status(400).json({ error: 'suhu harus 0-60 C dan kelembapan 0-100 %' });
+  if (!(await pool.query('SELECT 1 FROM barns WHERE id = $1', [barn_id])).rowCount)
+    return res.status(400).json({ error: 'barn_id tidak dikenal' });
   const thi = calcTHI(temperature, humidity);
   await pool.query('INSERT INTO thi_readings (barn_id, ts, temperature, humidity, thi) VALUES ($1,$2,$3,$4,$5)',
     [barn_id, Date.now(), temperature, humidity, thi]);

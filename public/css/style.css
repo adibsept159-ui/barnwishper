@@ -38,3 +38,5 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:20px}
 .pill.off{background:#eceeed;color:var(--mut)}
 .btn{border:1px solid var(--line);background:#fff;padding:5px 12px;border-radius:8px;cursor:pointer;margin-right:6px}
 .btn:disabled{opacity:.4;cursor:not-allowed}
+.live.stale{background:#eceeed;color:var(--mut)}
+.banner.bad{background:var(--badbg);color:var(--bad)}

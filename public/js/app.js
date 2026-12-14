@@ -2,7 +2,7 @@ const $ = s => document.querySelector(s);
 const COLORS = ['#1f7a5a', '#7aa0b0', '#c4a95a'];
 const status = v => v >= 80 ? ['Bahaya', 'bad'] : v >= 72 ? ['Waspada', 'warn'] : ['Nyaman', 'ok'];
 const f = n => Number(n).toFixed(1).replace('.', ',');
-const api = async u => (await fetch(u)).json();
+const api = async u => { const r = await fetch(u); if (!r.ok) throw new Error(u + ' -> ' + r.status); return r.json(); };
 const charts = {};
 let range = 'today', latest = [];
 
@@ -26,6 +26,15 @@ function draw(id, rows, r, avgOnly) {
 
 async function loadDashboard() {
   latest = await api('/api/latest');
+  const live = $('.live');
+  if (!latest.length) {
+    live.textContent = '● Belum ada data'; live.classList.add('stale');
+    $('#t-barn').innerHTML = '<tr><td colspan="5">Belum ada pembacaan. Jalankan simulator sensor (npm run simulator).</td></tr>';
+    return;
+  }
+  const last = Math.max(...latest.map(b => b.ts)), fresh = Date.now() - last < 300000;
+  live.textContent = fresh ? '● Live' : '● Data terakhir ' + label(last, 'today');
+  live.classList.toggle('stale', !fresh);
   const avg = k => latest.reduce((a, b) => a + b[k], 0) / latest.length;
   const [txt, cls] = status(avg('thi'));
   $('#k-thi').textContent = f(avg('thi')); $('#k-st').textContent = txt; $('#k-st').className = 'pill ' + cls;
@@ -46,6 +55,11 @@ async function loadTracking() {
   draw('c-track', rows, range, false);
   const ts = [...new Set(rows.map(x => x.t))];
   const series = ts.map(t => { const v = rows.filter(x => x.t === t); return v.reduce((a, b) => a + b.thi, 0) / v.length; });
+  if (!series.length) {
+    ['#s-avg', '#s-max', '#s-min', '#s-dur'].forEach(x => $(x).textContent = '-');
+    $('#s-maxt').textContent = $('#s-mint').textContent = 'Belum ada data';
+    return;
+  }
   const mx = Math.max(...series), mn = Math.min(...series);
   $('#s-avg').textContent = f(series.reduce((a, b) => a + b, 0) / series.length);
   $('#s-max').textContent = f(mx); $('#s-maxt').textContent = 'Puncak ' + label(ts[series.indexOf(mx)], range);
@@ -65,7 +79,8 @@ const tick = () => $('#clock').textContent = new Date().toLocaleString('id-ID', 
 
 window.addEventListener('hashchange', route);
 route(); tick(); setInterval(tick, 30000);
-const refresh = () => Promise.all([loadDashboard(), loadTracking(), loadAlerts(), loadDevices()]);
+const refresh = () => Promise.all([loadDashboard(), loadTracking(), loadAlerts(), loadDevices()])
+  .then(() => $('#err').hidden = true).catch(e => { console.error(e); $('#err').hidden = false; });
 refresh(); setInterval(refresh, 30000);
 
 async function loadAlerts() {
