@@ -29,3 +29,9 @@ CREATE TABLE IF NOT EXISTS fans (
 INSERT INTO fans (id, barn_id) VALUES
   ('FAN-A-01',1),('FAN-A-02',1),('FAN-B-01',2),('FAN-B-02',2),('FAN-C-01',3),('FAN-C-02',3)
 ON CONFLICT (id) DO NOTHING;
+
+-- Keamanan (penting di Supabase): tabel di schema public otomatis terbuka lewat Data API Supabase.
+-- RLS tanpa policy menutup akses itu. Server kita memakai role postgres sehingga tetap bisa membaca/menulis.
+ALTER TABLE barns         ENABLE ROW LEVEL SECURITY;
+ALTER TABLE thi_readings  ENABLE ROW LEVEL SECURITY;
+ALTER TABLE fans          ENABLE ROW LEVEL SECURITY;
