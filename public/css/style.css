@@ -213,6 +213,9 @@ table {
   width: 100%;
   border-collapse: collapse;
 }
+.table-scroll {
+  overflow-x: auto;
+}
 th {
   text-align: left;
   background: var(--bg);

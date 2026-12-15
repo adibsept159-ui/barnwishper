@@ -1,8 +1,6 @@
-// Simulator sensor: mengirim pembacaan suhu & kelembapan ke API tiap beberapa detik,
-// persis seperti sensor sungguhan (POST /api/readings). Jalankan: npm run simulator
 require('dotenv').config();
 const API = process.env.API_URL || `http://localhost:${process.env.PORT || 3000}`;
-const EVERY = (+process.env.INTERVAL_SECONDS || 60) * 1000;
+const EVERY = (+process.env.INTERVAL_SECONDS || 300) * 1000;
 const headers = { 'Content-Type': 'application/json' };
 if (process.env.ADMIN_PASSWORD)
   headers.Authorization = 'Basic ' + Buffer.from(`${process.env.ADMIN_USER || 'admin'}:${process.env.ADMIN_PASSWORD}`).toString('base64');

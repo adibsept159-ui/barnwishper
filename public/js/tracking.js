@@ -3,12 +3,14 @@ import { $, api, drawThiChart, format, showLoadError, startClock, status, timeLa
 let range = 'today';
 
 async function loadTracking() {
-  const [rows, barns] = await Promise.all([
+  const [rows, barns, readings] = await Promise.all([
     api(`/api/thi?range=${range}`),
     api('/api/latest'),
+    api('/api/readings'),
   ]);
   updateLiveStatus(barns);
   drawThiChart('c-track', rows, range);
+  renderReadings(readings);
 
   const timestamps = [...new Set(rows.map(row => row.t))];
   const averages = timestamps.map(timestamp => {
@@ -47,6 +49,21 @@ async function loadTracking() {
     const width = Math.min(100, (row.thi - 60) / 25 * 100);
     return `<div class="bar"><div class="top"><span><b>${barnName}</b></span><span class="${className}"><b>${format(row.thi)}</b> <span class="pill ${className}">${condition}</span></span></div><div class="track"><div class="fill" style="width:${width}%"></div></div></div>`;
   }).join('');
+}
+
+function renderReadings(readings) {
+  $('#reading-rows').innerHTML = readings.length
+    ? readings.map(reading => {
+        const [condition, className] = status(reading.thi);
+        const time = new Date(reading.ts).toLocaleTimeString('id-ID', {
+          hour: '2-digit',
+          minute: '2-digit',
+          second: '2-digit',
+          hour12: false,
+        });
+        return `<tr><td>${time}</td><td>${reading.name}</td><td>${format(reading.temperature)}°C</td><td>${Math.round(reading.humidity)}%</td><td class="${className}"><b>${format(reading.thi)}</b></td><td><span class="pill ${className}">${condition}</span></td></tr>`;
+      }).join('')
+    : '<tr><td colspan="6">Belum ada pembacaan hari ini.</td></tr>';
 }
 
 async function refresh() {

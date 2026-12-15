@@ -101,9 +101,18 @@ app.get('/api/thi', wrap(async (req, res) => {
   const days = { '7': 7, '30': 30 }[req.query.range];
   const d = new Date(); d.setHours(0, 0, 0, 0);
   const since = days ? Date.now() - days * 86400000 : d.getTime();
-  const bucket = days ? 86400000 : 3600000;
+  const bucket = days ? 86400000 : 300000;
   const { rows } = await pool.query(`SELECT barn_id, (ts / ${bucket}) * ${bucket} AS t, ROUND(AVG(thi)::numeric, 1)::float8 AS thi
     FROM thi_readings WHERE ts >= $1 GROUP BY barn_id, t ORDER BY t`, [since]);
+  res.json(rows);
+}));
+
+// Semua pembacaan sensor hari ini, tanpa agregasi
+app.get('/api/readings', wrap(async (req, res) => {
+  const d = new Date(); d.setHours(0, 0, 0, 0);
+  const { rows } = await pool.query(`SELECT t.ts, b.id AS barn_id, b.name, t.temperature, t.humidity, t.thi
+    FROM thi_readings t JOIN barns b ON b.id = t.barn_id
+    WHERE t.ts >= $1 ORDER BY t.ts DESC, b.id`, [d.getTime()]);
   res.json(rows);
 }));
 

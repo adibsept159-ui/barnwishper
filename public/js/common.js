@@ -97,6 +97,14 @@ export function drawThiChart(canvasId, rows, range, averageOnly = false) {
     borderWidth: 1,
   }));
 
+  const values = datasets
+    .slice(0, averageOnly ? 1 : barns.length)
+    .flatMap(dataset => dataset.data)
+    .filter(Number.isFinite);
+  const minThi = Math.min(72, ...values);
+  const maxThi = Math.max(80, ...values);
+  const padding = Math.max((maxThi - minThi) * 0.08, 1);
+
   const previousChart = Chart.getChart(canvas);
   if (previousChart) previousChart.destroy();
 
@@ -106,7 +114,10 @@ export function drawThiChart(canvasId, rows, range, averageOnly = false) {
     options: {
       maintainAspectRatio: false,
       interaction: { mode: 'index', intersect: false },
-      scales: { y: { min: 64, max: 88 } },
+      scales: {
+        x: { ticks: { autoSkip: true, maxTicksLimit: 12, maxRotation: 0 } },
+        y: { min: Math.floor(minThi - padding), max: Math.ceil(maxThi + padding) },
+      },
       plugins: { legend: { position: 'bottom' } },
     },
   });
