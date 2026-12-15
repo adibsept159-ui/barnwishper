@@ -1,7 +1,6 @@
 require('dotenv').config();
 const express = require('express');
 const { Pool, types } = require('pg');
-const fs = require('fs');
 const crypto = require('crypto');
 const path = require('path');
 
@@ -10,15 +9,70 @@ const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
   ssl: process.env.DATABASE_SSL === 'true' ? { rejectUnauthorized: false } : false, // true jika pakai External URL
 });
-const sql = f => fs.readFileSync(path.join(__dirname, 'database', f), 'utf8');
+
+const SCHEMA_SQL = `
+  CREATE TABLE IF NOT EXISTS barns (
+    id SERIAL PRIMARY KEY,
+    name TEXT NOT NULL UNIQUE
+  );
+
+  CREATE TABLE IF NOT EXISTS thi_readings (
+    id BIGSERIAL PRIMARY KEY,
+    barn_id INTEGER NOT NULL REFERENCES barns(id),
+    ts BIGINT NOT NULL,
+    temperature DOUBLE PRECISION NOT NULL CHECK (temperature BETWEEN 0 AND 60),
+    humidity DOUBLE PRECISION NOT NULL CHECK (humidity BETWEEN 0 AND 100),
+    thi DOUBLE PRECISION NOT NULL
+  );
+
+  CREATE INDEX IF NOT EXISTS thi_readings_barn_ts_idx
+    ON thi_readings (barn_id, ts DESC);
+
+  CREATE INDEX IF NOT EXISTS thi_readings_ts_idx
+    ON thi_readings (ts DESC);
+
+  CREATE TABLE IF NOT EXISTS fans (
+    id TEXT PRIMARY KEY,
+    barn_id INTEGER NOT NULL UNIQUE REFERENCES barns(id),
+    mode TEXT NOT NULL DEFAULT 'otomatis' CHECK (mode IN ('otomatis', 'manual')),
+    is_on BOOLEAN NOT NULL DEFAULT FALSE
+  );
+`;
+
+const SEED_SQL = `
+  INSERT INTO barns (id, name)
+  VALUES (1, 'Kandang A'), (2, 'Kandang B'), (3, 'Kandang C')
+  ON CONFLICT (id) DO NOTHING;
+
+  SELECT setval(
+    pg_get_serial_sequence('barns', 'id'),
+    COALESCE((SELECT MAX(id) FROM barns), 1)
+  );
+
+  INSERT INTO fans (id, barn_id, mode, is_on)
+  VALUES
+    ('FAN-01', 1, 'otomatis', FALSE),
+    ('FAN-02', 2, 'otomatis', FALSE),
+    ('FAN-03', 3, 'otomatis', FALSE)
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO thi_readings (barn_id, ts, temperature, humidity, thi)
+  VALUES
+    (1, (EXTRACT(EPOCH FROM NOW()) * 1000)::BIGINT, 25.5, 65, 74.1),
+    (2, (EXTRACT(EPOCH FROM NOW()) * 1000)::BIGINT, 27.5, 70, 77.6),
+    (3, (EXTRACT(EPOCH FROM NOW()) * 1000)::BIGINT, 30.5, 75, 82.9);
+`;
 
 // Rumus THI = (1.8T + 32) - (0.55 - 0.0055 RH) * (1.8T - 26)
 const calcTHI = (t, rh) => +((1.8 * t + 32) - (0.55 - 0.0055 * rh) * (1.8 * t - 26)).toFixed(1);
 
 async function initDB() {
-  await pool.query(sql('schema.sql'));
+  await pool.query(SCHEMA_SQL);
   const { rows } = await pool.query('SELECT 1 FROM thi_readings LIMIT 1');
-  if (!rows.length) { await pool.query(sql('seed.sql')); console.log('Data simulasi dibuat.'); }
+  if (!rows.length) {
+    await pool.query(SEED_SQL);
+    console.log('Data simulasi dibuat.');
+  }
 }
 
 const app = express();
