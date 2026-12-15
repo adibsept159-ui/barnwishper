@@ -65,14 +65,13 @@ body {
   cursor: pointer;
   white-space: nowrap;
 }
+.nav .brand {
+  color: #fff;
+}
 .nav a.active {
   background: rgba(255, 255, 255, 0.14);
   color: #fff;
   font-weight: 600;
-}
-.nav a.soon {
-  opacity: 0.45;
-  cursor: not-allowed;
 }
 .right {
   display: flex;

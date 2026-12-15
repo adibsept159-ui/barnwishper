@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Peringatan · BarnWishper</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <script type="module" src="js/alerts.js"></script>
+  </head>
+  <body>
+    <header class="nav">
+      <a class="brand" href="index.html"><span class="logo">B</span>BarnWishper</a>
+      <nav aria-label="Navigasi utama">
+        <a href="index.html">Dashboard</a>
+        <a href="tracking.html">Tracking THI</a>
+        <a class="active" href="alerts.html" aria-current="page">Peringatan</a>
+        <a href="devices.html">Status Alat</a>
+      </nav>
+      <div class="right">
+        <span class="live">● Live</span><span id="clock"></span>
+        <span class="user">Admin Farm</span>
+      </div>
+    </header>
+    <main>
+      <div id="err" class="banner bad" hidden>
+        ⚠ Gagal memuat data dari server. Mencoba lagi otomatis tiap 30 detik.
+      </div>
+      <h1>Pusat peringatan</h1>
+      <p class="sub">Tinjau indikasi risiko dan prioritaskan tindakan untuk melindungi ternak.</p>
+      <div class="grid4">
+        <div class="card"><small>Peringatan aktif</small><b id="a-act">-</b><span>Perlu tindak lanjut</span></div>
+        <div class="card"><small>Level bahaya (THI ≥ 80)</small><b id="a-bad">-</b><span>Kandang saat ini</span></div>
+        <div class="card"><small>Kejadian 24 jam</small><b id="a-24">-</b><span>Pembacaan THI ≥ 72</span></div>
+        <div class="card"><small>Ambang THI</small><b>72</b><span>Waspada 72 · Bahaya 80</span></div>
+      </div>
+      <div class="card">
+        <h3>Peringatan aktif</h3>
+        <div id="a-list"></div>
+      </div>
+      <div class="card">
+        <h3>Riwayat peringatan</h3>
+        <table>
+          <thead>
+            <tr><th>Waktu</th><th>Kandang</th><th>THI</th><th>Level</th></tr>
+          </thead>
+          <tbody id="a-hist"></tbody>
+        </table>
+      </div>
+    </main>
+    <footer>DATA SIMULASI · Zona waktu: WIB (UTC+7)</footer>
+  </body>
+</html>

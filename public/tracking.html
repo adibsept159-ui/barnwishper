@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tracking THI · BarnWishper</title>
+    <link rel="stylesheet" href="css/style.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <script type="module" src="js/tracking.js"></script>
+  </head>
+  <body>
+    <header class="nav">
+      <a class="brand" href="index.html"><span class="logo">B</span>BarnWishper</a>
+      <nav aria-label="Navigasi utama">
+        <a href="index.html">Dashboard</a>
+        <a class="active" href="tracking.html" aria-current="page">Tracking THI</a>
+        <a href="alerts.html">Peringatan</a>
+        <a href="devices.html">Status Alat</a>
+      </nav>
+      <div class="right">
+        <span class="live">● Live</span><span id="clock"></span>
+        <span class="user">Admin Farm</span>
+      </div>
+    </header>
+    <main>
+      <div id="err" class="banner bad" hidden>
+        ⚠ Gagal memuat data dari server. Mencoba lagi otomatis tiap 30 detik.
+      </div>
+      <h1>Tracking THI</h1>
+      <p class="sub">Analisis kenyamanan termal dan pola heat stress pada sapi.</p>
+      <div class="grid4">
+        <div class="card"><small>THI rata-rata</small><b id="s-avg">-</b></div>
+        <div class="card"><small>THI tertinggi</small><b id="s-max">-</b><span id="s-maxt"></span></div>
+        <div class="card"><small>THI terendah</small><b id="s-min">-</b><span id="s-mint"></span></div>
+        <div class="card"><small>Durasi THI ≥ 72</small><b id="s-dur">-</b></div>
+      </div>
+      <div class="card">
+        <div class="row">
+          <h3>Tren THI</h3>
+          <div class="tabs">
+            <button data-r="today" class="on">Hari ini</button>
+            <button data-r="7">7 hari</button>
+            <button data-r="30">30 hari</button>
+          </div>
+        </div>
+        <div class="chartbox tall"><canvas id="c-track"></canvas></div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <h3>Kondisi THI per kandang</h3>
+          <div id="bars"></div>
+        </div>
+        <div class="card tip">
+          <h3>Pahami kondisi sapi</h3>
+          <p><b class="ok">&lt; 72 · Nyaman</b><br />Pertahankan ventilasi dan air minum.</p>
+          <p><b class="warn">72–&lt;80 · Waspada</b><br />Aktifkan kipas dan pantau perilaku sapi.</p>
+          <p><b class="bad">≥ 80 · Bahaya</b><br />Prioritaskan pendinginan dan pemeriksaan.</p>
+        </div>
+      </div>
+    </main>
+    <footer>DATA SIMULASI · Zona waktu: WIB (UTC+7)</footer>
+  </body>
+</html>
